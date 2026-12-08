@@ -1,11 +1,37 @@
 # SpotLight: Hidden Gems & Travel Integration Platform
 
-Phase 0 foundation (8 Dec 2026). Built from the approved design package in
-`final-design/` (SDD v2.0, SRS v2.0, `docs/spotlight_openapi.yaml`, database scripts) and the
-*Database & Backend Foundation Implementation Plan*. No feature endpoints yet.
+Built from the approved design package (SDD v2.0, SRS v2.0, `docs/spotlight_openapi.yaml`,
+UI/UX Documentation v1.0, database scripts). Phase 0 foundation: 8 Dec 2026.
+Phase 1 (9 Dec 2026): all 29 API endpoints, the auth/upload/security middleware, and the 14 screens.
 
 Three tiers (SDD §4.1): static Bootstrap pages in `public/` call the JSON API at `/api`;
 one Node.js/Express server; MySQL 8. Only the server talks to the database.
+
+## What is built
+
+| Module (owner) | Endpoints | Tests | Screens (`public/`) |
+|---|---|---|---|
+| Accounts and Access (Yumna) | #1-#7 `/auth/*`, `/users/me*` | `tests/accounts.test.js` | `login.html`, `register.html`, `profile.html` |
+| Destination Catalog (Shahad, Gaida; admin: Shaden) | #10-#13, #27-#28 | `tests/catalog.test.js` | `index.html`, `explore.html`, `destination.html`, `admin/destinations.html` |
+| Reviews (Basmalh) and Favorites (Dina) | #8, #14-#20 | `tests/reviews.test.js` | reviews on `destination.html`, `favorites.html`, profile tabs |
+| Submissions and Moderation (Shaden) | #9, #21-#26, #29 | `tests/submissions.test.js` | `submit.html` (add / `?id=` edit), `admin/index.html`, `admin/submissions.html`, `admin/users.html` |
+
+Each owner can run just their module's tests, e.g. `node --test tests/reviews.test.js`.
+The endpoint tests run against your development database: each test file creates its own users
+(unique `t<random>_` prefix), and deletes exactly those users, their rows, any destinations they
+published and any images they uploaded when it finishes. Seed and sample rows are only read.
+
+Shared pieces: `middleware/auth.js` (requireAuth, requireRole), `middleware/upload.js` (multer in memory,
+MIME + extension + file-signature check, 5 MB, saved as `uploads/YYYY/MM/<uuid>.<ext>` only after all
+checks pass), `middleware/originCheck.js` (CSRF same-origin check on POST/PUT/PATCH/DELETE),
+login rate limit in `accounts.routes.js` (10 failed logins / 15 min / IP), `utils/mapsLink.js`,
+`utils/gemForm.js` (the shared submission/destination form rules).
+
+Front end: plain ES modules, no build step. `public/js/api.js` (one function per endpoint),
+`layout.js` (menu from `GET /api/auth/me` + role guard), `ui.js` (safe DOM builder, toasts, states,
+cards, pagination), `forms.js` / `gemForm.js` (client copies of the validation rules), one script per
+page in `public/js/pages/`. Bootstrap 5.3.9 and Bootstrap Icons 1.13.2 are local copies in
+`public/vendor/`, so the app works offline. User data is only rendered with `textContent`.
 
 ## Quick start (each laptop)
 
@@ -16,7 +42,7 @@ npm ci                     # install exact versions from package-lock.json
 cp .env.example .env       # then edit .env (see below)
 npm run db:reset           # DROP + recreate spotlight, seed, sample data, app account, sample images
 npm run db:check           # read-only check of the database as the app account
-npm test                   # Phase 0 smoke tests (needs the database)
+npm test                   # foundation + endpoint tests (needs the database)
 npm run dev                # start with auto-restart (node --watch) -> http://localhost:3000
 npm start                  # start without auto-restart
 ```
@@ -45,7 +71,7 @@ Dev logins from the seed/sample data: `admin@spotlight.local` / `Admin@2026`; sa
 spotlight-app/
   database/            schema, seed, sample SQL (unchanged copies) + sample-uploads/ placeholder images
   docs/                OpenAPI contract + design PDFs
-  public/              static pages (empty in Phase 0: css/, js/, js/pages/, admin/)
+  public/              14 static pages, css/styles.css, js/ (api, layout, ui, forms), js/pages/, admin/, vendor/ (Bootstrap)
   scripts/             db-reset.js, db-check.js
   src/
     app.js             builds the Express app (middleware order below)
@@ -54,19 +80,19 @@ spotlight-app/
     config/session.js  express-session + MySQL store settings
     db/pool.js         the one mysql2 pool + withTransaction() + ping()
     db/connectionOptions.js  shared connection settings
-    middleware/        errorHandler.js, validate.js (done); auth.js, upload.js (stubs for their owners)
+    middleware/        errorHandler.js, validate.js, auth.js, upload.js, originCheck.js
     modules/
       accounts/        accounts.routes|controller|service|repository.js
       catalog/         catalog.routes|controller|service|repository.js
       reviews/         reviews.routes|controller|service|repository.js
       submissions/     submissions.routes|controller|service|repository.js
-    utils/             errors.js, paginate.js (done); mapsLink.js (stub)
-  tests/               foundation.test.js + helpers/
+    utils/             errors.js, paginate.js, mapsLink.js, gemForm.js
+  tests/               foundation + accounts / catalog / reviews / submissions endpoint tests, helpers/
   uploads/             user images (git-ignored)
 ```
 
 Middleware order in `app.js`: trust proxy (production) -> `express.json` (100 kb) -> session ->
-[origin check, Accounts module] -> `/api` with the 4 module routers -> `/api` 404 -> `/uploads` static ->
+`/api` [origin check] -> the 4 module routers -> `/api` 404 -> `/uploads` static ->
 `public/` static -> error handler.
 
 ## Rules for module developers

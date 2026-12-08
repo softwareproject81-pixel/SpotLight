@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Destination · SpotLight</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W05 Destination Details + W06 Reviews and Ratings -->
+<main id="main" tabindex="-1">
+  <div class="page">
+    <nav aria-label="breadcrumb" class="mb-3">
+      <a href="/explore.html" class="text-decoration-none"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Explore</a>
+    </nav>
+
+    <div id="detail">
+      <div class="row g-4 placeholder-glow" aria-hidden="true">
+        <div class="col-lg-7"><div class="detail-hero placeholder w-100"></div></div>
+        <div class="col-lg-5">
+          <span class="placeholder col-8 mb-3" style="height:2rem"></span>
+          <span class="placeholder col-5 mb-2"></span>
+          <span class="placeholder col-12 mb-1"></span><span class="placeholder col-10"></span>
+        </div>
+      </div>
+    </div>
+
+    <section id="reviews-section" class="mt-5 d-none" aria-labelledby="reviews-title">
+      <div class="row g-4">
+        <div class="col-lg-5 order-lg-2">
+          <div id="my-review" class="card card-elevated"></div>
+        </div>
+        <div class="col-lg-7">
+          <h2 id="reviews-title" class="mb-3">Reviews</h2>
+          <div id="review-list" class="card card-elevated"><div class="card-body" id="review-items"></div></div>
+          <div id="review-pager" class="mt-3"></div>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/destination.js"></script>
+</body>
+</html>
