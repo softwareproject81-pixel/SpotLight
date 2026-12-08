@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log In · SpotLight</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W01 Login: email + password, Log In, Sign Up link, continue as guest -->
+<main id="main" tabindex="-1">
+  <div class="auth-wrap">
+    <div class="card card-elevated auth-card">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="mb-1">Welcome back</h1>
+        <p class="text-body-secondary mb-4">Log in to save favorites, review places and add gems.</p>
+        <form id="login-form" novalidate>
+          <div data-form-alert class="alert alert-danger d-none" role="alert"></div>
+          <div class="mb-3" data-field>
+            <label for="email" class="form-label fw-semibold">Email</label>
+            <input id="email" name="email" type="email" class="form-control" autocomplete="email" required maxlength="100">
+          </div>
+          <div class="mb-4" data-field>
+            <label for="password" class="form-label fw-semibold">Password</label>
+            <div class="input-group">
+              <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required>
+              <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 mb-3">Log In</button>
+        </form>
+        <p class="text-center mb-1">New to SpotLight? <a id="signup-link" href="/register.html">Sign up</a></p>
+        <p class="text-center mb-0"><a href="/" class="text-body-secondary">Continue as guest</a></p>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/login.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign Up · SpotLight</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W02 Sign Up: username, email, password, confirm; field errors -->
+<main id="main" tabindex="-1">
+  <div class="auth-wrap">
+    <div class="card card-elevated auth-card">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="mb-1">Create your account</h1>
+        <p class="text-body-secondary mb-4">Join SpotLight to review places, save favorites and share hidden gems.</p>
+        <form id="register-form" novalidate>
+          <div data-form-alert class="alert alert-danger d-none" role="alert"></div>
+          <div class="mb-3" data-field>
+            <label for="username" class="form-label fw-semibold">Username</label>
+            <input id="username" name="username" class="form-control" autocomplete="username" required maxlength="30" aria-describedby="username-help">
+            <div id="username-help" class="form-text">3-30 letters, digits or underscores.</div>
+          </div>
+          <div class="mb-3" data-field>
+            <label for="email" class="form-label fw-semibold">Email</label>
+            <input id="email" name="email" type="email" class="form-control" autocomplete="email" required maxlength="100">
+          </div>
+          <div class="mb-3" data-field>
+            <label for="password" class="form-label fw-semibold">Password</label>
+            <div class="input-group">
+              <input id="password" name="password" type="password" class="form-control" autocomplete="new-password" required aria-describedby="password-help">
+              <button class="btn btn-outline-secondary" type="button" data-toggle-password="password" aria-label="Show password"><i class="bi bi-eye" aria-hidden="true"></i></button>
+            </div>
+            <div id="password-help" class="form-text">At least 8 characters, with a letter and a digit.</div>
+          </div>
+          <div class="mb-4" data-field>
+            <label for="confirmPassword" class="form-label fw-semibold">Confirm password</label>
+            <input id="confirmPassword" name="confirmPassword" type="password" class="form-control" autocomplete="new-password" required>
+          </div>
+          <button type="submit" class="btn btn-primary w-100 mb-3">Sign Up</button>
+        </form>
+        <p class="text-center mb-0">Already have an account? <a id="login-link" href="/login.html">Log in</a></p>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/register.js"></script>
+</body>
+</html>

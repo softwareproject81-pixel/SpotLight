@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SpotLight · Hidden Gems</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W03 Home: search bar, 4 category tiles, 6 top-rated gems -->
+<main id="main" tabindex="-1">
+  <div class="page">
+    <section class="hero mb-4">
+      <p class="text-uppercase small fw-semibold mb-2 opacity-75">Hidden gems &amp; travel</p>
+      <h1 class="mb-2">Find the places locals love</h1>
+      <p class="lead mb-4 opacity-75">Quiet cafés, green parks, nature escapes and heritage sites shared by travelers like you.</p>
+      <form id="search-form" class="row g-2" role="search" action="/explore.html">
+        <div class="col-12 col-md-8 col-lg-6">
+          <label for="hero-q" class="visually-hidden">Search destinations</label>
+          <input id="hero-q" name="q" type="search" maxlength="100" class="form-control form-control-lg" placeholder="Search by name or description">
+        </div>
+        <div class="col-12 col-md-auto">
+          <button class="btn btn-warning btn-lg w-100" type="submit"><i class="bi bi-search me-1" aria-hidden="true"></i>Search</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="mb-5" aria-labelledby="cat-title">
+      <h2 id="cat-title" class="mb-3">Browse by category</h2>
+      <div id="categories" class="row row-cols-2 row-cols-md-4 g-3"></div>
+    </section>
+
+    <section aria-labelledby="top-title">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 id="top-title" class="mb-0">Top-rated gems</h2>
+        <a href="/explore.html?sort=rating" class="btn btn-link">See all <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      <div id="top-gems" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3"></div>
+    </section>
+
+    <section id="cta" class="card card-elevated bg-brand-soft mt-5 d-none">
+      <div class="card-body d-flex flex-wrap gap-3 align-items-center justify-content-between p-4">
+        <div>
+          <h2 class="mb-1">Know a hidden gem?</h2>
+          <p class="mb-0 text-body-secondary">Share it with the community. An admin reviews every submission before it goes live.</p>
+        </div>
+        <a href="/submit.html" class="btn btn-primary"><i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Add a Gem</a>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/home.js"></script>
+</body>
+</html>

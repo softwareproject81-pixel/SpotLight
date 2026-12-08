@@ -225,6 +225,12 @@ paths:
         '200': { description: Logged in; session cookie set, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { description: INVALID_CREDENTIALS - "Incorrect email or password", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429':
+          description: |
+            Login rate limit (SDD §8: 10 failed attempts per 15 minutes per IP).
+            Added in implementation: the design names the limit but not its response.
+            Body: { "error": { "code": "TOO_MANY_REQUESTS", "message": "..." } }
+          content: { application/json: { schema: { type: object } } }
   /auth/logout:
     post:
       tags: [Auth]

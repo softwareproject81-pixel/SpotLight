@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Favorites · SpotLight</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W09 Favorites: saved cards, remove with Undo, empty state -->
+<main id="main" tabindex="-1">
+  <div class="page">
+    <div class="page-header">
+      <h1>My favorites</h1>
+      <span id="count" class="text-body-secondary" aria-live="polite"></span>
+    </div>
+    <div id="grid" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3"></div>
+    <div id="pager" class="mt-4"></div>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/favorites.js"></script>
+</body>
+</html>

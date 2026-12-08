@@ -217,8 +217,10 @@ describe('validate middleware', () => {
 });
 
 describe('routing and static files', () => {
-  test('module routers are mounted (no endpoints yet -> 404 in API shape)', async () => {
-    for (const p of ['/api/auth/me', '/api/categories', '/api/favorites', '/api/admin/stats']) {
+  // Phase 0 checked that /api/auth/me etc. were 404 before any endpoint existed. Now that the
+  // 29 endpoints exist (tests/<module>.test.js), unknown paths next to them must still be 404.
+  test('unknown paths next to the module routes -> 404 in API shape', async () => {
+    for (const p of ['/api/auth/nope', '/api/categories/x/y', '/api/favorites/1/2', '/api/admin/nope']) {
       const res = await fetch(`${srv.base}${p}`);
       assert.equal(res.status, 404, p);
       assert.equal((await res.json()).error.code, 'NOT_FOUND');

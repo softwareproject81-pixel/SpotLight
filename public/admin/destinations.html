@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Destinations · SpotLight Admin</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W13 Admin Destinations: search list, Edit (form), Delete with confirmation -->
+<main id="main" tabindex="-1">
+  <div class="page">
+    <div class="page-header">
+      <h1>Destinations</h1>
+      <form id="search" class="d-flex gap-2" role="search">
+        <label for="q" class="visually-hidden">Search destinations</label>
+        <input id="q" name="q" type="search" class="form-control" maxlength="100" placeholder="Search by name or description">
+        <button class="btn btn-primary" type="submit" aria-label="Search"><i class="bi bi-search" aria-hidden="true"></i></button>
+      </form>
+    </div>
+    <div class="card card-elevated">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th scope="col">Destination</th><th scope="col">City</th><th scope="col">Category</th><th scope="col">Rating</th><th scope="col" class="text-end">Actions</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p id="count" class="small text-body-secondary mt-2"></p>
+    <div id="pager" class="mt-2"></div>
+  </div>
+
+  <div class="modal fade" id="edit-modal" tabindex="-1" aria-labelledby="edit-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="edit-title">Edit destination</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body" id="edit-body"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/admin-destinations.js"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Explore · SpotLight</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<!-- W04 Explore and Search, W04b states: keyword, city, category chips, sort, Clear filters, cards with heart, paging -->
+<main id="main" tabindex="-1">
+  <div class="page">
+    <div class="page-header">
+      <h1>Explore hidden gems</h1>
+    </div>
+
+    <form id="filters" class="card card-elevated mb-3" role="search">
+      <div class="card-body">
+        <div class="row g-2 align-items-end">
+          <div class="col-12 col-lg-5">
+            <label for="q" class="form-label small fw-semibold">Keyword</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white"><i class="bi bi-search" aria-hidden="true"></i></span>
+              <input id="q" name="q" type="search" class="form-control" maxlength="100" placeholder="Name or description">
+            </div>
+          </div>
+          <div class="col-6 col-lg-3">
+            <label for="city" class="form-label small fw-semibold">City</label>
+            <select id="city" name="city" class="form-select"><option value="">All cities</option></select>
+          </div>
+          <div class="col-6 col-lg-2">
+            <label for="sort" class="form-label small fw-semibold">Sort by</label>
+            <select id="sort" name="sort" class="form-select">
+              <option value="newest">Newest</option>
+              <option value="rating">Top rated</option>
+            </select>
+          </div>
+          <div class="col-12 col-lg-2 d-grid">
+            <button type="submit" class="btn btn-primary">Search</button>
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3 align-items-center" id="chips" role="group" aria-label="Category">
+          <button type="button" class="btn btn-sm btn-outline-secondary filter-chip" data-category="">All</button>
+        </div>
+      </div>
+    </form>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <p id="result-count" class="mb-0 text-body-secondary" aria-live="polite"></p>
+      <button id="clear" type="button" class="btn btn-sm btn-link d-none"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear filters</button>
+    </div>
+
+    <div id="results" class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-4 g-3"></div>
+    <div id="pager" class="mt-4"></div>
+  </div>
+</main>
+<script src="/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script type="module" src="/js/pages/explore.js"></script>
+</body>
+</html>

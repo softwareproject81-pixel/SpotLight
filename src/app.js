@@ -9,6 +9,7 @@ const express = require('express');
 const config = require('./config');
 const { createSessionMiddleware } = require('./config/session');
 const { apiNotFound, errorHandler } = require('./middleware/errorHandler');
+const { originCheck } = require('./middleware/originCheck');
 
 const accountsRoutes = require('./modules/accounts/accounts.routes');
 const catalogRoutes = require('./modules/catalog/catalog.routes');
@@ -33,10 +34,9 @@ function createApp({ sessionStore, testRouter } = {}) {
   // 3. Sessions stored in MySQL (config/session.js)
   app.use(createSessionMiddleware(sessionStore));
 
-  // 4. Origin check on POST/PUT/PATCH/DELETE (G-5): added by the Accounts and Access module.
-
   // 5. API: each module exposes one router with its full paths under /api
   const api = express.Router();
+  api.use(originCheck);        // 4. same-origin check on POST/PUT/PATCH/DELETE (SDD §8, G-5)
   api.use(accountsRoutes);     // /auth/*, /users/me, /users/me/password
   api.use(catalogRoutes);      // /categories, /cities, /destinations, /admin/destinations/*
   api.use(reviewsRoutes);      // /destinations/:id/reviews, /reviews/*, /favorites, /users/me/reviews
