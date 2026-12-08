@@ -58,11 +58,8 @@ export function consumeFlash() {
   } catch { /* ignore */ }
 }
 
-/** Only same-site paths are accepted as ?next= targets (no open redirects). */
-export function safeNext(value, fallback = '/') {
-  if (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\')) return value;
-  return fallback;
-}
+/** Only same-site paths are accepted as ?next= targets (no open redirects). See safeRedirect.js. */
+export { safeNext } from './safeRedirect.js';
 
 export function currentPath() {
   return window.location.pathname + window.location.search;
