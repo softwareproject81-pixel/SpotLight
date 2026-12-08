@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Local configuration (never commit real credentials)
+.env
+.env.*
+!.env.example
+
+# User-uploaded images (UPLOAD_DIR)
+uploads/*
+!uploads/.gitkeep
+
+# Logs and OS / editor files
+npm-debug.log*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

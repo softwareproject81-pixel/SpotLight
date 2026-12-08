@@ -1,0 +1,674 @@
+openapi: 3.0.3
+info:
+  title: SpotLight REST API
+  version: 1.0.0
+  description: |
+    REST API for SpotLight: Hidden Gems & Travel Integration Platform.
+    Design version 1.0 (7 Dec 2026). Matches SDD v2.0 section 7 and spotlight_schema.sql.
+
+    * All requests and responses are JSON over HTTPS, except the submission
+      and admin destination writes, which use multipart/form-data for the image.
+    * Authentication uses a server-side session cookie (`spotlight.sid`,
+      httpOnly, secure, sameSite=lax, 2-hour idle expiry) set by /auth/login
+      and /auth/register.
+    * Access: Guest = no session, User = role `user`, Admin = role `admin`,
+      Owner = the user who created the resource.
+    * Errors always use the `Error` schema.
+servers:
+  - url: /api
+tags:
+  - name: Auth
+  - name: Profile
+  - name: Catalog
+  - name: Reviews
+  - name: Favorites
+  - name: Submissions
+  - name: Admin
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: spotlight.sid
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 12 }
+    DestinationId:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  responses:
+    ValidationError:
+      description: 400 - one or more fields are invalid
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Unauthorized:
+      description: 401 - not logged in or session expired
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Forbidden:
+      description: 403 - wrong role or not the owner
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: 404 - resource does not exist or is not published
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    Conflict:
+      description: 409 - duplicate, already exists, or wrong status
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    TooLarge:
+      description: 413 - image larger than 5 MB
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum: [VALIDATION_ERROR, UNAUTHORIZED, FORBIDDEN, NOT_FOUND, DUPLICATE,
+                     ALREADY_REVIEWED, ALREADY_SAVED, NOT_PENDING, FILE_TOO_LARGE,
+                     INVALID_CREDENTIALS, SERVER_ERROR]
+            message: { type: string, example: Email is already registered }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+              example: { email: Email is already registered }
+    User:
+      type: object
+      properties:
+        userId: { type: integer }
+        username: { type: string, example: sara_k }
+        email: { type: string, format: email }
+        role: { type: string, enum: [user, admin] }
+        createdAt: { type: string, format: date-time }
+    Category:
+      type: object
+      properties:
+        categoryId: { type: integer, example: 2 }
+        categoryName: { type: string, enum: [Nature, Cafes, Parks, Cultural/Historical] }
+    DestinationCard:
+      type: object
+      properties:
+        destinationId: { type: integer }
+        destinationName: { type: string }
+        city: { type: string }
+        categoryId: { type: integer }
+        categoryName: { type: string }
+        imageUrl: { type: string, example: /uploads/2026/12/abc123.jpg }
+        averageRating: { type: number, format: float, example: 4.6 }
+        reviewCount: { type: integer }
+        isFavorite: { type: boolean, description: false for guests }
+    DestinationDetail:
+      allOf:
+        - $ref: '#/components/schemas/DestinationCard'
+        - type: object
+          properties:
+            description: { type: string }
+            latitude: { type: number }
+            longitude: { type: number }
+            googleMapsLink: { type: string, format: uri }
+            bookingLink: { type: string, format: uri, nullable: true }
+            myReview:
+              nullable: true
+              allOf: [ { $ref: '#/components/schemas/Review' } ]
+            createdAt: { type: string, format: date-time }
+    Review:
+      type: object
+      properties:
+        reviewId: { type: integer }
+        destinationId: { type: integer }
+        userId: { type: integer }
+        username: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, nullable: true, maxLength: 1000 }
+        reviewDate: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time, nullable: true }
+    ReviewResult:
+      type: object
+      properties:
+        review: { $ref: '#/components/schemas/Review' }
+        averageRating: { type: number }
+        reviewCount: { type: integer }
+    Submission:
+      type: object
+      properties:
+        submissionId: { type: integer }
+        userId: { type: integer }
+        submitterUsername: { type: string }
+        destinationName: { type: string }
+        description: { type: string }
+        city: { type: string }
+        categoryId: { type: integer }
+        categoryName: { type: string }
+        latitude: { type: number }
+        longitude: { type: number }
+        googleMapsLink: { type: string, nullable: true }
+        bookingLink: { type: string, nullable: true }
+        imageUrl: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        reviewedBy: { type: integer, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        destinationId: { type: integer, nullable: true, description: set once the gem is published }
+        submissionDate: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SubmissionForm:
+      type: object
+      required: [destinationName, description, city, categoryId, latitude, longitude]
+      properties:
+        destinationName: { type: string, minLength: 3, maxLength: 100 }
+        description: { type: string, minLength: 20, maxLength: 2000 }
+        city: { type: string, minLength: 2, maxLength: 100 }
+        categoryId: { type: integer }
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        googleMapsLink: { type: string, description: optional https link on a Google Maps domain }
+        bookingLink: { type: string, description: optional https link on booking.com }
+        image: { type: string, format: binary, description: 'JPEG/PNG/WebP up to 5 MB. Required on create, optional on edit' }
+    PageMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+
+security:
+  - sessionCookie: []
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create a user account and log in (FR-1). Access Guest.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password, confirmPassword]
+              properties:
+                username: { type: string, pattern: '^[A-Za-z0-9_]{3,30}$' }
+                email: { type: string, format: email, maxLength: 100 }
+                password: { type: string, minLength: 8, description: at least one letter and one digit }
+                confirmPassword: { type: string }
+      responses:
+        '201': { description: Created and logged in, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password (FR-2). Access Guest.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Logged in; session cookie set, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { description: INVALID_CREDENTIALS - "Incorrect email or password", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Destroy the session (FR-3). Access User, Admin.
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current session user, used by every page to build navigation. Access all.
+      security: []
+      responses:
+        '200': { description: Logged-in user, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me:
+    get:
+      tags: [Profile]
+      summary: View own profile (FR-4). Access User, Admin.
+      responses:
+        '200': { description: Profile, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Profile]
+      summary: Update own username and email (FR-4). Access User, Admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email]
+              properties:
+                username: { type: string, pattern: '^[A-Za-z0-9_]{3,30}$' }
+                email: { type: string, format: email }
+      responses:
+        '200': { description: Updated profile, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users/me/password:
+    put:
+      tags: [Profile]
+      summary: Change password with the current password (FR-4). Access User, Admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword, confirmPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8 }
+                confirmPassword: { type: string }
+      responses:
+        '204': { description: Password changed }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/me/reviews:
+    get:
+      tags: [Profile]
+      summary: Own reviews for the Profile "My Reviews" tab. Access User.
+      parameters: [ { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' } ]
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          allOf:
+                            - $ref: '#/components/schemas/Review'
+                            - type: object
+                              properties:
+                                destinationName: { type: string }
+                                imageUrl: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /users/me/submissions:
+    get:
+      tags: [Profile]
+      summary: Own submissions with status (FR-20). Access User.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, approved, rejected] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Submission' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /categories:
+    get:
+      tags: [Catalog]
+      summary: The 4 fixed categories. Access all.
+      security: []
+      responses:
+        '200': { description: List, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
+  /cities:
+    get:
+      tags: [Catalog]
+      summary: Distinct cities of published destinations, for the location filter (FR-8). Access all.
+      security: []
+      responses:
+        '200': { description: Sorted list, content: { application/json: { schema: { type: array, items: { type: string } } } } }
+  /destinations:
+    get:
+      tags: [Catalog]
+      summary: Browse, search and filter published destinations (FR-5, FR-6, FR-8). Access all.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          description: keyword matched against name and description
+          schema: { type: string, maxLength: 100 }
+        - name: city
+          in: query
+          schema: { type: string }
+        - name: categoryId
+          in: query
+          schema: { type: integer }
+        - name: sort
+          in: query
+          description: newest (default) or rating; Home uses sort=rating&pageSize=6
+          schema: { type: string, enum: [newest, rating], default: newest }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Page of destination cards (empty items array when nothing matches)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/DestinationCard' } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+  /destinations/{id}:
+    get:
+      tags: [Catalog]
+      summary: Destination details with rating summary and links (FR-7, FR-13, FR-14). Access all.
+      security: []
+      parameters: [ { $ref: '#/components/parameters/DestinationId' } ]
+      responses:
+        '200': { description: Details, content: { application/json: { schema: { $ref: '#/components/schemas/DestinationDetail' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /destinations/{id}/reviews:
+    get:
+      tags: [Reviews]
+      summary: Reviews of a destination, newest first. Access all.
+      security: []
+      parameters: [ { $ref: '#/components/parameters/DestinationId' }, { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' } ]
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Review' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Reviews]
+      summary: Rate (required) and review (optional text) a destination (FR-10, FR-11). Access User.
+      parameters: [ { $ref: '#/components/parameters/DestinationId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        '201': { description: Created; returns the new average, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewResult' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: ALREADY_REVIEWED - edit the existing review instead, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /reviews/{reviewId}:
+    parameters:
+      - name: reviewId
+        in: path
+        required: true
+        schema: { type: integer }
+    put:
+      tags: [Reviews]
+      summary: Edit own review (FR-12). Access Owner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [rating]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                comment: { type: string, maxLength: 1000 }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/ReviewResult' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Reviews]
+      summary: Delete own review, or any review as admin (FR-12, FR-22). Access Owner, Admin.
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /favorites:
+    get:
+      tags: [Favorites]
+      summary: Own saved destinations, newest first (FR-9). Access User.
+      parameters: [ { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' } ]
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/DestinationCard' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Favorites]
+      summary: Save a destination (FR-9). Access User.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [destinationId]
+              properties:
+                destinationId: { type: integer }
+      responses:
+        '201': { description: Saved }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: ALREADY_SAVED, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /favorites/{destinationId}:
+    delete:
+      tags: [Favorites]
+      summary: Remove a saved destination (FR-9). Access User.
+      parameters:
+        - name: destinationId
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /submissions:
+    post:
+      tags: [Submissions]
+      summary: Add a Gem; saved with status pending (FR-15). Access User.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/SubmissionForm'
+                - type: object
+                  required: [image]
+      responses:
+        '201': { description: Created with status pending, content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: DUPLICATE - a gem with this name already exists or is pending in this city, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '413': { $ref: '#/components/responses/TooLarge' }
+  /submissions/{submissionId}:
+    parameters:
+      - name: submissionId
+        in: path
+        required: true
+        schema: { type: integer }
+    get:
+      tags: [Submissions]
+      summary: One submission, for the Edit Submission page. Access Owner, Admin.
+      responses:
+        '200': { description: Submission, content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Submissions]
+      summary: Edit own submission; status returns to pending (FR-16). Access Owner.
+      description: If the submission is already published, the live destination stays unchanged until an admin approves the edit.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/SubmissionForm' }
+      responses:
+        '200': { description: 'Updated; status pending', content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Dashboard counts (FR-21). Access Admin.
+      responses:
+        '200':
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  destinations: { type: integer }
+                  pendingSubmissions: { type: integer }
+                  users: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/submissions:
+    get:
+      tags: [Admin]
+      summary: Moderation queue, oldest pending first (FR-17, FR-18). Access Admin.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [pending, approved, rejected], default: pending }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/Submission' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/submissions/{submissionId}/status:
+    patch:
+      tags: [Admin]
+      summary: Approve (publish or update the destination) or reject a pending submission (FR-17, FR-18). Access Admin.
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [approved, rejected] }
+      responses:
+        '200': { description: Decision saved; destinationId set when approved, content: { application/json: { schema: { $ref: '#/components/schemas/Submission' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: NOT_PENDING - the submission was already decided, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  /admin/destinations/{id}:
+    parameters: [ { $ref: '#/components/parameters/DestinationId' } ]
+    put:
+      tags: [Admin]
+      summary: Edit any published destination (FR-19). Access Admin.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/SubmissionForm' }
+      responses:
+        '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/DestinationDetail' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '413': { $ref: '#/components/responses/TooLarge' }
+    delete:
+      tags: [Admin]
+      summary: Delete a destination with its reviews and bookmarks (FR-19). Access Admin.
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Read-only user list (FR-21). Access Admin.
+      parameters: [ { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/PageSize' } ]
+      responses:
+        '200':
+          description: List
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PageMeta'
+                  - type: object
+                    properties:
+                      items: { type: array, items: { $ref: '#/components/schemas/User' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
